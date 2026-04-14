@@ -16,6 +16,7 @@ const toast  = useToast()
 
 // Variante seleccionada por el usuario
 const selectedVariant = ref<Variant | null>(null)
+const adding = ref(false)
 
 // ── Carga del producto ─────────────────────────────
 onMounted(async () => {
@@ -56,16 +57,25 @@ const canAddToCart = computed(() => {
 // Reemplazar la función addToCart placeholder
 const cartStore = useCartStore()
 
-function addToCart() {
-  if (!canAddToCart.value || !product.value) return
-
-  cartStore.addItem(product.value, selectedVariant.value)
-
-  const label = selectedVariant.value
-    ? `${product.value.name} — ${selectedVariant.value.name}`
-    : product.value.name
-
-  toast.success(`${label} agregado`)
+async function addToCart() {
+  if (!canAddToCart.value || !product.value || adding.value) return
+ 
+  adding.value = true
+ 
+  try {
+    const result = await cartStore.addItem(product.value, selectedVariant.value)
+ 
+    if (result.success) {
+      const label = selectedVariant.value
+        ? `${product.value.name} — ${selectedVariant.value.name}`
+        : product.value.name
+      toast.success(`${label} agregado`)
+    } else if (result.error) {
+      toast.error(result.error)
+    }
+  } finally {
+    adding.value = false
+  }
 }
 </script>
 

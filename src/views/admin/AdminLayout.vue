@@ -53,37 +53,46 @@ onMounted(() => ordersStore.fetchOrders())
     <div class="bg-base-100 border-b border-base-200">
       <div class="max-w-4xl mx-auto px-4">
         <div role="tablist" class="tabs tabs-bordered">
-
-          <RouterLink to="/admin/orders" role="tab" class="tab"
-            :class="$route.path.startsWith('/admin/orders') ? 'tab-active' : ''">
-            Pedidos
-            <!-- Badge de pendientes — importar useOrdersStore en el script -->
-            <span v-if="ordersStore.pendingCount > 0" class="badge badge-warning badge-xs ml-1">
-              {{ ordersStore.pendingCount }}
-            </span>
-          </RouterLink>
-
-          <RouterLink to="/admin/products" role="tab" class="tab"
-            :class="$route.path.startsWith('/admin/products') ? 'tab-active' : ''">
-            Productos
-          </RouterLink>
-          <RouterLink to="/admin/categories" role="tab" class="tab"
-            :class="$route.path.startsWith('/admin/categories') ? 'tab-active' : ''">
-            Categorías
-          </RouterLink>
-          <RouterLink to="/admin/discounts" role="tab" class="tab"
-            :class="$route.path.startsWith('/admin/discounts') ? 'tab-active' : ''">
-            Descuentos
-          </RouterLink>
-          <RouterLink to="/admin/users" role="tab" class="tab"
-            :class="$route.path.startsWith('/admin/users') ? 'tab-active' : ''">
-            Usuarios
-          </RouterLink>
-          <RouterLink to="/admin/settings" role="tab" class="tab"
-            :class="$route.path.startsWith('/admin/settings') ? 'tab-active' : ''">
-            ⚙️ Configuración
-          </RouterLink>
-        </div>
+ 
+  <RouterLink to="/admin/orders" role="tab" class="tab"
+    :class="$route.path.startsWith('/admin/orders') ? 'tab-active' : ''">
+    Pedidos
+    <span v-if="ordersStore.pendingCount > 0" class="badge badge-warning badge-xs ml-1">
+      {{ ordersStore.pendingCount }}
+    </span>
+  </RouterLink>
+ 
+  <RouterLink to="/admin/products" role="tab" class="tab"
+    :class="$route.path.startsWith('/admin/products') ? 'tab-active' : ''">
+    Productos
+  </RouterLink>
+ 
+  <RouterLink to="/admin/categories" role="tab" class="tab"
+    :class="$route.path.startsWith('/admin/categories') ? 'tab-active' : ''">
+    Categorías
+  </RouterLink>
+ 
+  <RouterLink to="/admin/discounts" role="tab" class="tab"
+    :class="$route.path.startsWith('/admin/discounts') ? 'tab-active' : ''">
+    Descuentos
+  </RouterLink>
+ 
+  <RouterLink to="/admin/users" role="tab" class="tab"
+    :class="$route.path.startsWith('/admin/users') ? 'tab-active' : ''">
+    Usuarios
+  </RouterLink>
+ 
+  <RouterLink to="/admin/reports" role="tab" class="tab"
+    :class="$route.path.startsWith('/admin/reports') ? 'tab-active' : ''">
+    📊 Reportes
+  </RouterLink>
+ 
+  <RouterLink to="/admin/settings" role="tab" class="tab"
+    :class="$route.path.startsWith('/admin/settings') ? 'tab-active' : ''">
+    ⚙️ Configuración
+  </RouterLink>
+ 
+</div>
       </div>
     </div>
 

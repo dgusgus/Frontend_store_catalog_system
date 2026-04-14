@@ -55,12 +55,13 @@ const router = createRouter({
       meta: { requiresAdmin: true },
       redirect: '/admin/orders',
       children: [
-        { path: 'orders',     name: 'admin-orders',     component: () => import('../views/admin/AdminOrdersView.vue') },
-        { path: 'products',   name: 'admin-products',   component: () => import('../views/admin/AdminProductsView.vue') },
+        { path: 'orders', name: 'admin-orders', component: () => import('../views/admin/AdminOrdersView.vue') },
+        { path: 'products', name: 'admin-products', component: () => import('../views/admin/AdminProductsView.vue') },
         { path: 'categories', name: 'admin-categories', component: () => import('../views/admin/AdminCategoriesView.vue') },
-        { path: 'discounts',  name: 'admin-discounts',  component: () => import('../views/admin/AdminDiscountsView.vue') },
-        { path: 'users',      name: 'admin-users',      component: () => import('../views/admin/AdminUsersView.vue') },
-        { path: 'settings',   name: 'admin-settings',   component: () => import('../views/admin/AdminSettingsView.vue') },
+        { path: 'discounts', name: 'admin-discounts', component: () => import('../views/admin/AdminDiscountsView.vue') },
+        { path: 'users', name: 'admin-users', component: () => import('../views/admin/AdminUsersView.vue') },
+        { path: 'settings', name: 'admin-settings', component: () => import('../views/admin/AdminSettingsView.vue') },
+        { path: 'reports', name: 'admin-reports', component: () => import('../views/admin/AdminReportsView.vue') },  // ← NUEVA
       ],
     },
 
