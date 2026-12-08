@@ -1,6 +1,7 @@
 // src/composables/useActiveOrder.ts
-// CONFIRMED bloquea crear nuevo pedido — se libera cuando el cliente
-// toca "¡Recibí mi pedido!" que lo pasa a DELIVERED
+// FIX: no llamar a /orders/my si el usuario no está autenticado.
+// Antes: se ejecutaba en AppNavbar en TODAS las vistas, incluyendo
+// /catalog sin sesión → 401 → fetcher redirigía a /login.
 
 import { ref, computed } from 'vue'
 import { ordersApi } from '../api/orders'
@@ -8,12 +9,12 @@ import type { Order } from '../api/orders'
 
 const ORDER_DURATION_MS = 15 * 60 * 1000
 
-// Singleton
+// ── Singleton compartido entre todas las instancias del composable ─────────
 let sharedActiveOrder  = ref<Order | null>(null)
 let sharedPendingOrder = ref<Order | null>(null)
 let sharedSeconds      = ref(0)
 let sharedLoaded       = ref(false)
-let tickInterval: ReturnType<typeof setInterval> | null = null
+let tickInterval:  ReturnType<typeof setInterval> | null = null
 let pollInterval:  ReturnType<typeof setInterval> | null = null
 
 function computeSecondsLeft(order: Order): number {
@@ -25,10 +26,18 @@ function computeSecondsLeft(order: Order): number {
 function startTick() {
   if (tickInterval) return
   tickInterval = setInterval(() => {
-    if (!sharedPendingOrder.value) { stopTick(); sharedSeconds.value = 0; return }
+    if (!sharedPendingOrder.value) {
+      stopTick()
+      sharedSeconds.value = 0
+      return
+    }
     const secs = computeSecondsLeft(sharedPendingOrder.value)
     sharedSeconds.value = secs
-    if (secs <= 0) { stopTick(); sharedPendingOrder.value = null; sharedSeconds.value = 0 }
+    if (secs <= 0) {
+      stopTick()
+      sharedPendingOrder.value = null
+      sharedSeconds.value = 0
+    }
   }, 1000)
 }
 
@@ -41,42 +50,79 @@ function startPoll() {
   pollInterval = setInterval(() => refreshActiveOrder(), 30_000)
 }
 
+function stopPoll() {
+  if (pollInterval) { clearInterval(pollInterval); pollInterval = null }
+}
+
+// ── FIX PRINCIPAL ──────────────────────────────────────────────────────────
+// Verificar si hay token ANTES de llamar a la API.
+// localStorage.getItem('accessToken') es síncrono y seguro de llamar
+// en cualquier contexto, sin depender de Pinia para evitar dependencia circular.
+function isAuthenticated(): boolean {
+  return !!localStorage.getItem('accessToken')
+}
+
 async function refreshActiveOrder() {
+  // Si no hay sesión, limpiar estado y no hacer ninguna petición
+  if (!isAuthenticated()) {
+    sharedActiveOrder.value  = null
+    sharedPendingOrder.value = null
+    sharedSeconds.value      = 0
+    sharedLoaded.value       = true
+    stopTick()
+    stopPoll()
+    return
+  }
+
   try {
     const result = await ordersApi.getMyOrders()
 
-    // Bloquea si hay PENDING o CONFIRMED — se libera con DELIVERED o REJECTED
     const active = result.items.find(
       o => o.status === 'PENDING' || o.status === 'CONFIRMED'
     ) ?? null
-    sharedActiveOrder.value = active
-    sharedLoaded.value = true
 
-    // Timer solo para PENDING con tiempo restante
+    sharedActiveOrder.value = active
+    sharedLoaded.value      = true
+
     if (active?.status === 'PENDING') {
       const secs = computeSecondsLeft(active)
       if (secs > 0) {
         sharedPendingOrder.value = active
-        sharedSeconds.value = secs
+        sharedSeconds.value      = secs
         startTick()
       } else {
         sharedPendingOrder.value = null
-        sharedSeconds.value = 0
+        sharedSeconds.value      = 0
         stopTick()
       }
     } else {
-      // CONFIRMED o sin activo — no hay timer
       sharedPendingOrder.value = null
-      sharedSeconds.value = 0
+      sharedSeconds.value      = 0
       stopTick()
     }
-  } catch { /* error de red */ }
+  } catch {
+    // Error de red u otro — no hacer nada, el estado queda como estaba
+  }
+}
+
+// ── Reset completo — llamar al hacer logout ────────────────────────────────
+export function resetActiveOrder() {
+  sharedActiveOrder.value  = null
+  sharedPendingOrder.value = null
+  sharedSeconds.value      = 0
+  sharedLoaded.value       = false
+  stopTick()
+  stopPoll()
 }
 
 export function useActiveOrder() {
-  if (!sharedLoaded.value) {
+  // Solo iniciar el polling si hay sesión activa
+  if (!sharedLoaded.value && isAuthenticated()) {
     refreshActiveOrder()
     startPoll()
+  } else if (!isAuthenticated()) {
+    // Sin sesión: marcar como cargado con estado vacío
+    sharedLoaded.value = true
   }
 
   const activeOrder    = computed(() => sharedActiveOrder.value)
@@ -105,18 +151,20 @@ export function useActiveOrder() {
 
   function setActiveOrder(order: Order) {
     sharedActiveOrder.value = order
-    sharedLoaded.value = true
+    sharedLoaded.value      = true
     if (order.status === 'PENDING') {
       sharedPendingOrder.value = order
-      sharedSeconds.value = computeSecondsLeft(order)
+      sharedSeconds.value      = computeSecondsLeft(order)
       startTick()
     }
+    // Iniciar el polling si aún no está corriendo
+    startPoll()
   }
 
   function clearActiveOrder() {
     sharedActiveOrder.value  = null
     sharedPendingOrder.value = null
-    sharedSeconds.value = 0
+    sharedSeconds.value      = 0
     stopTick()
   }
 
